@@ -3,6 +3,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
+from django.http import Http404
+from django.views.decorators.http import require_POST
 
 from .models import Idee
 
@@ -46,3 +48,23 @@ def proposer(request):
     else:
         form = IdeeForm()
     return render(request, "idees/formulaire.html", {"form": form})
+
+
+@login_required
+@require_POST
+def voter(request, pk):
+    try:
+        idee = Idee.objects.get(pk=pk)
+    except Idee.DoesNotExist as erreur:
+        raise Http404("Cette idée n'existe pas.") from erreur
+
+    if idee.auteur == request.user:
+        return render(request, "idees/detail.html", {"idee": idee}, status=403)
+
+    if idee.votes.filter(votant=request.user).exists():
+        messages.error(request, "Vous avez déjà voté pour cette idée.")
+        return redirect("idees:detail", pk=idee.pk)
+
+    idee.votes.create(votant=request.user)
+    messages.success(request, "Votre vote a bien été pris en compte.")
+    return redirect("idees:detail", pk=idee.pk)

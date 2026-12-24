@@ -7,5 +7,11 @@
 <p>{{ idee.description }}</p>
 <p>Proposée par {{ idee.auteur.username }}</p>
 <p class="votes">{{ idee.nb_votes }} vote{{ idee.nb_votes|pluralize }}</p>
+{% if user.is_authenticated and user != idee.auteur %}
+<form method="post" action="{% url 'idees:voter' idee.pk %}">
+  {% csrf_token %}
+  <button type="submit">Voter</button>
+</form>
+{% endif %}
 <p><a href="{% url 'idees:liste' %}">Retour à la liste</a></p>
 {% endblock %}
