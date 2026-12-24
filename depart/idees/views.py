@@ -1,12 +1,16 @@
+import logging
+
 from django import forms
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from django.db.models import Count
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
-from django.http import Http404
 from django.views.decorators.http import require_POST
 
 from .models import Idee
+
+logger = logging.getLogger("idees")
 
 
 class IdeeForm(forms.ModelForm):
@@ -68,3 +72,26 @@ def voter(request, pk):
     idee.votes.create(votant=request.user)
     messages.success(request, "Votre vote a bien été pris en compte.")
     return redirect("idees:detail", pk=idee.pk)
+
+
+@permission_required("idees.moderer_idee", raise_exception=True)
+def moderation(request):
+    idees = Idee.objects.filter(statut=Idee.Statut.PROPOSEE).select_related("auteur")
+    return render(request, "idees/moderation.html", {"idees": idees})
+
+
+@permission_required("idees.moderer_idee", raise_exception=True)
+@require_POST
+def statut(request, pk):
+    idee = get_object_or_404(Idee, pk=pk)
+    nouveau = request.POST.get("statut")
+
+    if nouveau not in (Idee.Statut.RETENUE, Idee.Statut.ECARTEE):
+        return HttpResponseBadRequest("Statut invalide.")
+
+    idee.statut = nouveau
+    idee.save()
+    logger.info(
+        "%s a passé l'idée %s au statut %s", request.user.username, idee.pk, nouveau
+    )
+    return redirect("idees:moderation")

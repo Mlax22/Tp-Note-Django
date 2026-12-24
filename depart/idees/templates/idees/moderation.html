@@ -1,0 +1,23 @@
+{% extends "idees/base.html" %}
+
+{% block contenu %}
+<h1>Modération</h1>
+{% for idee in idees %}
+  <div class="carte">
+    <a href="{% url 'idees:detail' idee.pk %}">{{ idee.titre }}</a>
+    <span>Par {{ idee.auteur.username }}</span>
+    <form method="post" action="{% url 'idees:statut' idee.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="statut" value="retenue">
+      <button>Retenir</button>
+    </form>
+    <form method="post" action="{% url 'idees:statut' idee.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="statut" value="ecartee">
+      <button>Écarter</button>
+    </form>
+  </div>
+{% empty %}
+  <p>Aucune idée à modérer.</p>
+{% endfor %}
+{% endblock %}
